@@ -95,13 +95,18 @@ chmod 0755 "${TMP}/argusred"
 xattr -dr com.apple.quarantine "${TMP}/argusred" 2>/dev/null || true
 
 # ---- choose install dir ---------------------------------------------------
-INSTALL_DIR="${ARGUSRED_INSTALL_DIR:-/usr/local/bin}"
-if [ ! -d "${INSTALL_DIR}" ] || [ ! -w "${INSTALL_DIR}" ]; then
+# Honor an explicit ARGUSRED_INSTALL_DIR exactly (create it if missing); only
+# the default location auto-falls-back to a user-writable dir when not writable.
+if [ -n "${ARGUSRED_INSTALL_DIR:-}" ]; then
+  INSTALL_DIR="${ARGUSRED_INSTALL_DIR}"
+  mkdir -p "${INSTALL_DIR}" 2>/dev/null \
+    || die "cannot create ARGUSRED_INSTALL_DIR: ${INSTALL_DIR}"
+  [ -w "${INSTALL_DIR}" ] \
+    || die "ARGUSRED_INSTALL_DIR is not writable: ${INSTALL_DIR}"
+else
+  INSTALL_DIR="/usr/local/bin"
   # /usr/local/bin commonly needs sudo; prefer a user-writable fallback.
-  if [ -w "$(dirname "${INSTALL_DIR}")" ] 2>/dev/null; then
-    mkdir -p "${INSTALL_DIR}" 2>/dev/null || true
-  fi
-  if [ ! -w "${INSTALL_DIR}" ]; then
+  if [ ! -d "${INSTALL_DIR}" ] || [ ! -w "${INSTALL_DIR}" ]; then
     INSTALL_DIR="${HOME}/.local/bin"
     mkdir -p "${INSTALL_DIR}"
   fi
