@@ -7,10 +7,22 @@ downloads. The ArgusRed source code lives in a separate private repository.
 
 ## Install
 
+Recommended — one-line installer (plain HTTPS, no Homebrew/git, no keychain prompt):
+
 ```sh
-brew tap CosineAI/argusred
-brew install argusred
+curl -fsSL https://raw.githubusercontent.com/CosineAI/argusred-dist/main/install.sh | sh
 ```
+
+Or with Homebrew:
+
+```sh
+brew install CosineAI/argusred/argusred
+```
+
+The installer (`install.sh` in this repo) downloads the latest published
+release tarball, verifies its SHA-256 checksum, strips the macOS quarantine
+attribute, and installs the `argusred` binary to a directory on your PATH.
+Re-run it any time to update.
 
 Releases are published here as GitHub Release assets
 (`argusred-<platform>.tar.gz`) by the ArgusRed release pipeline.
