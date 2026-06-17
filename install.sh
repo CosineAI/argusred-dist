@@ -33,15 +33,22 @@ OS="$(uname -s)"
 ARCH="$(uname -m)"
 
 case "${OS}" in
-  Darwin) ;;
-  *) die "ArgusRed currently ships macOS (Apple Silicon) builds only. Detected OS: ${OS}." ;;
-esac
-
-case "${ARCH}" in
-  arm64|aarch64) PLATFORM="darwin-arm64" ;;
-  x86_64)
-    die "ArgusRed currently ships Apple Silicon (arm64) builds only. Detected Intel (x86_64). Intel/Rosetta builds are coming soon." ;;
-  *) die "Unsupported architecture: ${ARCH}." ;;
+  Darwin)
+    case "${ARCH}" in
+      arm64|aarch64) PLATFORM="darwin-arm64" ;;
+      x86_64)
+        die "ArgusRed ships Apple Silicon (arm64) macOS builds only. Detected Intel (x86_64); Intel/Rosetta builds are coming soon." ;;
+      *) die "Unsupported macOS architecture: ${ARCH}." ;;
+    esac
+    ;;
+  Linux)
+    case "${ARCH}" in
+      x86_64|amd64)  PLATFORM="linux-amd64" ;;
+      aarch64|arm64) PLATFORM="linux-arm64" ;;
+      *) die "Unsupported Linux architecture: ${ARCH}." ;;
+    esac
+    ;;
+  *) die "Unsupported OS: ${OS}. ArgusRed ships macOS (arm64) and Linux (amd64/arm64) builds." ;;
 esac
 
 ASSET="argusred-${PLATFORM}.tar.gz"
@@ -90,9 +97,11 @@ tar -xzf "${TMP}/${ASSET}" -C "${TMP}"
 [ -f "${TMP}/argusred" ] || die "archive did not contain the argusred binary."
 chmod 0755 "${TMP}/argusred"
 
-# Strip the macOS quarantine attribute so Gatekeeper doesn't block the
-# (not-yet-notarized) binary. Safe no-op if the attribute is absent.
-xattr -dr com.apple.quarantine "${TMP}/argusred" 2>/dev/null || true
+# On macOS, strip the quarantine attribute so Gatekeeper doesn't block the
+# (not-yet-notarized) binary. No-op elsewhere / if the attribute is absent.
+if [ "${OS}" = "Darwin" ]; then
+  xattr -dr com.apple.quarantine "${TMP}/argusred" 2>/dev/null || true
+fi
 
 # ---- choose install dir ---------------------------------------------------
 # Honor an explicit ARGUSRED_INSTALL_DIR exactly (create it if missing); only
